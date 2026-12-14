@@ -39,3 +39,19 @@
 - **Decision & justification:** Chose B — "the request lives in `App`, and the search inputs should have one owner: `city` goes up like `units` did".
 - **Concepts explained:** a pure render vs. a side effect, and why a request does not belong in the component body; `useEffect` with `[]` = once after the first render; why an effect cannot be `async` (it must return nothing or a cleanup function); the three separate state slices (`data`, `error`, `isLoading`); `fetch` does not reject on 404/500, so `response.ok` must be checked; `finally` clears the loading flag either way.
 - **TODO:** Step 1 — props contract in `App` + a temporary probe showing the submitted city. Step 2 — replace the probe with a `useEffect` fetch (Feature 3), then add abort/ignore-stale cleanup (Feature 6).
+
+## 2026-12-13 — Custom hook `useWeather` for the request
+
+- **Did:** Decided to move the request into `src/hooks/useWeather.ts`, leaving `App` with just the hook call and the markup. Two defects were found and fixed in the previous step: the JSX string `'°C}'` (a stray brace inside the literal) and stale data shown after a failed search (`setTemperature(null)` at the start of every request).
+- **Options considered:** (1) leave the effect in `App` and extract only a `fetchWeather` function into `src/api/weather.ts`; (2) extract a custom hook `useWeather(query, units)` returning `{ temperature, isLoading, error }`. Criteria: what gets unit-tested in Feature 8 (a function with a mocked `fetch`, or a hook); whether the logic is reused by per-item refetch in Feature 4; how much code stays in `App`; the `max-lines-per-function` warning the linter already reports (75 > 50).
+- **Decision & justification:** Chose 2 — "`App` is already close to the line cap, so the effect and its three states should leave it".
+- **Concepts explained:** a custom hook is a function starting with `use` that calls other hooks — React relies on the name for its rules; the hook returns state, not markup; hooks' rules still apply (top level, unconditional); why the cleanup of Feature 6 will land inside this hook.
+- **TODO:** Write the hook and wire it into `App`. Feature 6 — abort/ignore stale responses in the hook's cleanup. Optional: move `Units` out of `SearchBar` into a neutral module once a third file imports it.
+
+## 2026-12-13 — Feature 3 working; `Units` moved to `src/types.ts`
+
+- **Did:** `useWeather(query, units)` runs geocoding → forecast and returns `{ temperature, isLoading, error }`. `App` shows a loading line, an error with `role="alert"`, and the temperature. Fixed during review: `language-ru` → `language=ru`, `&{...}` → `${...}` in the forecast URL, and the `temperture_2m` typo. `Units` now lives in `src/types.ts` and is imported by `SearchBar`, `App` and the hook.
+- **Options considered:** where the shared `Units` type should live — keep exporting it from `SearchBar` (where it was first needed) vs. a neutral `src/types.ts`. Criteria: how many modules import the type; dependency direction (nothing should import a type from a presentational component); how readable the owning file stays.
+- **Decision & justification:** Moved it to `src/types.ts` — "the less unrelated stuff in one file, the easier it is to read".
+- **Concepts explained:** template-literal interpolation (`${}` substitutes, `&{` is plain text) and why neither `tsc` nor `lint` can see a broken URL — only the Network tab shows the real request; `as` asserts a response shape, so a typo like `temperture_2m` compiles and yields `undefined` at runtime; `response.ok` and 400/500 replies; verifying an endpoint by hand before wiring it in.
+- **TODO:** Feature 6 — abort or ignore stale responses when `query` changes while a request is in flight. Then Feature 4, which needs the `useState` vs `useReducer` decision.
