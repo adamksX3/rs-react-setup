@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { fetchForecast, type Forecast } from './api/weather';
 import { SearchBar } from './components/SearchBar';
 import { SavedLocations } from './components/SavedLocations';
 import { useWeather } from './hooks/useWeather';
@@ -19,6 +20,10 @@ function toSavedLocation(
     status: 'success',
     weather: { tempC: temperature, code, fetchedAt: Date.now() },
   };
+}
+
+function toWeather(forecast: Forecast): NonNullable<SavedLocation['weather']> {
+  return { tempC: forecast.temperature, code: forecast.code, fetchedAt: Date.now() };
 }
 
 export function App() {
@@ -44,6 +49,47 @@ export function App() {
     setSaved((prev) => prev.filter((item) => item.id !== id));
   };
 
+  const handleRefetch = (id: string) => {
+    setSaved((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, status: 'loading', error: undefined } : item,
+      ),
+    );
+  };
+
+  useEffect(() => {
+    const pending = saved.filter((item) => item.status === 'loading');
+    if (pending.length === 0) return;
+
+    const controller = new AbortController();
+
+    const load = async () => {
+      const results = await Promise.allSettled(
+        pending.map((item) =>
+          fetchForecast(item.latitude, item.longitude, item.units, controller.signal),
+        ),
+      );
+
+      if (controller.signal.aborted) return;
+
+      setSaved((prev) =>
+        prev.map((item) => {
+          const index = pending.findIndex((entry) => entry.id === item.id);
+          if (index === -1) return item;
+
+          const result = results[index];
+          return result.status === 'fulfilled'
+            ? { ...item, status: 'success', error: undefined, weather: toWeather(result.value) }
+            : { ...item, status: 'error', error: 'Не удалось обновить погоду' };
+        }),
+      );
+    };
+
+    void load();
+
+    return () => controller.abort();
+  }, [saved]);
+
   return (
     <main>
       <h1>Weather Dashboard — start here</h1>
@@ -67,7 +113,7 @@ export function App() {
         </div>
       )}
 
-      <SavedLocations items={saved} onRemove={handleRemove} />
+      <SavedLocations items={saved} onRemove={handleRemove} onRefetch={handleRefetch} />
     </main>
   );
 }

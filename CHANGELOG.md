@@ -82,3 +82,11 @@
 **2026-12-14 — Note:** the `tempC` question above was answered after the fact: keep the value as fetched (option 1). The student's reason: "we need the base features done to pass the task; this kind of polish can wait if there is time left". Justification owed → resolved. Trade-off recorded: under imperial units the field named `tempC` holds °F.
 
 - **TODO:** extract a `SavedLocations` component (removes the `App` line-count warning), then remove + per-item refetch driven by `useEffect` through the `idle → loading → success/error` statuses.
+
+## 2026-12-14 — Per-item refetch driven by the item's own `status`
+
+- **Did:** Chose to trigger the per-item refetch from the item itself: the button sets `status: 'loading'`, and a single `useEffect` in `App` collects every item with `status === 'loading'`, fetches their forecasts in one batch with one `AbortController`, then applies all results in a single `setSaved` (success + fresh `weather`, or `error` + message).
+- **Options considered:** (1) drive it from the item's `status` and let one effect watch the collection; (2) keep a separate `refetchId` state and let the effect depend on it. Criterion: what happens when the user refetches two locations in a row, and where the truth about a request's state lives — inside the item or beside the collection.
+- **Decision & justification:** Chose 1 (no reason given yet — asked, still owed).
+- **Concepts explained:** why updating state inside an effect that depends on that state can loop, and why the guard (`pending.length === 0 → return`) plus a single batched update prevents it; `Promise.allSettled` to keep one failure from killing the batch; aborting once per batch instead of per item.
+- **TODO:** finish the refetch UI (status text + "Обновить"), then Feature 5 (`useLocalStorage`), Feature 7 (Error Boundary), Feature 8 (tests), deploy.
