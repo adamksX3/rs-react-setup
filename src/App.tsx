@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchForecast, type Forecast } from './api/weather';
+import './App.css';
 import { SearchBar } from './components/SearchBar';
 import { DangerButton } from './components/DangerButton';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -94,30 +95,37 @@ export function App() {
   }, [saved, setSaved]);
 
   return (
-    <main>
+    <main className="app">
+      <h1>Weather Dashboard</h1>
       <ErrorBoundary>
-        <h1>Weather Dashboard — start here</h1>
-        <SearchBar
-          city={city}
-          onCityChange={setCity}
-          onSearch={handleSearch}
-          units={units}
-          onUnitsChange={setUnits}
-        />
-        {isLoading && <p>Загружаем погоду…</p>}
-        {error && <p role="alert">{error}</p>}
-        {temperature !== null && place && (
-          <div>
-            <p>
-              {place.name}: {temperature} {units === 'metric' ? '°C' : '°F'}
-            </p>
-            <button type="button" onClick={handleSave}>
-              Сохранить
-            </button>
-          </div>
-        )}
+        <section className="panel" aria-labelledby="search-heading">
+          <h2 id="search-heading">Поиск города</h2>
+          <SearchBar
+            city={city}
+            onCityChange={setCity}
+            onSearch={handleSearch}
+            units={units}
+            onUnitsChange={setUnits}
+          />
+          {isLoading && <p>Загружаем погоду…</p>}
+          {error && <p role="alert">{error}</p>}
+          {temperature !== null && place && (
+            <div>
+              <p>
+                {place.name}: {temperature} {units === 'metric' ? '°C' : '°F'}
+              </p>
+              <button type="button" onClick={handleSave}>
+                Сохранить
+              </button>
+            </div>
+          )}
+        </section>
 
-        <SavedLocations items={saved} onRemove={handleRemove} onRefetch={handleRefetch} />
+        <section className="panel" aria-labelledby="saved-heading">
+          <h2 id="saved-heading">Сохранённые локации</h2>
+          <SavedLocations items={saved} onRemove={handleRemove} onRefetch={handleRefetch} />
+        </section>
+
         <DangerButton />
       </ErrorBoundary>
     </main>
