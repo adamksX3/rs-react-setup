@@ -98,3 +98,11 @@
 - **Decision & justification:** Implemented as the task requires (custom hook, not inline). No separate design decision was needed at this point.
 - **Concepts explained:** lazy state initialiser (`useState(() => ...)`) vs. computing on every render; why `JSON.parse` needs a guard and what happens with corrupted storage; storage is untyped, so the generic parameter is an assertion; the write side belongs in an effect; an entry left in `loading` after a reload is self-healed by the refetch effect.
 - **TODO:** Feature 7 (Error Boundary), then Feature 8 (tests + coverage), then deploy + PR.
+
+## 2026-12-14 — Feature 7: Error Boundary
+
+- **Did:** `ErrorBoundary` (the single class component in the project) shows a `role="alert"` fallback with a "Попробовать снова" button that clears `hasError`; `componentDidCatch` logs the error and its component stack to the console. `DangerButton` throws during render once its flag is set. The boundary wraps everything inside `<main>`; the trigger sits inside it as the last child.
+- **Options considered:** (1) boundary around the whole `<main>` content vs. only around the results/list subtree; (2) fallback with a reset button vs. text only; (3) technical details to the console with neutral text on screen vs. showing the error text to the user. Criteria: how much of the UI one failure should take down; whether the user can recover without a reload; what a mentor expects to see logged vs. surfaced.
+- **Decision & justification:** Chose 1 — the whole `<main>` content ("всё содержимое main"), with a retry button and console-only technical details, as in the reviewed skeleton.
+- **Concepts explained:** error boundaries catch render/lifecycle errors only — not `onClick` or async code, hence the trigger throws during render; why this is the only place a class is allowed; `getDerivedStateFromError` (switch to fallback) vs. `componentDidCatch` (logging); clearing `hasError` remounts the subtree, so the trigger's own state resets; React also prints the error in dev, so a non-empty console here is expected.
+- **TODO:** Feature 8 — tests and coverage, then deploy + PR.
