@@ -15,6 +15,8 @@ export function useWeather(query: string, units: Units): WeatherState {
   useEffect(() => {
     if (!query) return;
 
+    const controller = new AbortController();
+
     const load = async () => {
       setIsLoading(true);
       setError('');
@@ -23,6 +25,7 @@ export function useWeather(query: string, units: Units): WeatherState {
       try {
         const geoResponse = await fetch(
           `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=ru&format=json`,
+          { signal: controller.signal },
         );
         if (!geoResponse.ok) throw new Error('geocoding failed');
 
@@ -34,6 +37,7 @@ export function useWeather(query: string, units: Units): WeatherState {
 
         const weatherResponse = await fetch(
           `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m&temperature_unit=${units === 'metric' ? 'celsius' : 'fahrenheit'}`,
+          { signal: controller.signal },
         );
         if (!weatherResponse.ok) throw new Error('forecast failed');
 
@@ -42,13 +46,16 @@ export function useWeather(query: string, units: Units): WeatherState {
         };
         setTemperature(forecast.current.temperature_2m);
       } catch {
+        if (controller.signal.aborted) return;
         setError('Не удалось получить погоду для этого города');
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     };
 
     void load();
+
+    return () => controller.abort();
   }, [query, units]);
 
   return { temperature, isLoading, error };

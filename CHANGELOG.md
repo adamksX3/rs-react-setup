@@ -55,3 +55,11 @@
 - **Decision & justification:** Moved it to `src/types.ts` — "the less unrelated stuff in one file, the easier it is to read".
 - **Concepts explained:** template-literal interpolation (`${}` substitutes, `&{` is plain text) and why neither `tsc` nor `lint` can see a broken URL — only the Network tab shows the real request; `as` asserts a response shape, so a typo like `temperture_2m` compiles and yields `undefined` at runtime; `response.ok` and 400/500 replies; verifying an endpoint by hand before wiring it in.
 - **TODO:** Feature 6 — abort or ignore stale responses when `query` changes while a request is in flight. Then Feature 4, which needs the `useState` vs `useReducer` decision.
+
+## 2026-12-13 — Feature 6: cancel stale requests
+
+- **Did:** `useWeather` creates one `AbortController` per effect run, passes `signal` to both `fetch` calls, and returns a cleanup that aborts it. An aborted run touches neither `error` nor `isLoading`: the newer effect already owns those.
+- **Options considered:** (1) ignore-flag — let the request finish and drop the result (`let ignore = false` set in the cleanup); (2) `AbortController` — cancel the request itself. Criteria: whether the request is really cancelled (in-flight/duplicate requests), how many places must remember a guard, how each mocks in tests, what is easier to defend in a live session.
+- **Decision & justification:** Chose 2 — "it looks simpler to kill the request itself than to cancel its result".
+- **Concepts explained:** the effect cleanup function (runs before the next run and on unmount); why `finally` needs the aborted guard as well, otherwise the old run turns off the loading state of the new one; the race between two in-flight searches; reproducing it with DevTools network throttling.
+- **TODO:** Feature 4 plus the `useState` vs `useReducer` decision for the saved-locations collection.
