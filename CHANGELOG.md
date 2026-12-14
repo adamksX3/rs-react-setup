@@ -71,3 +71,14 @@
 - **Decision & justification:** Chose `useState` — "it is easier for me to keep 5–6 setters where each place is checked on its own than to hold one reducer with a typed action union in my head".
 - **Concepts explained:** the "update one item by id" pattern (`map` + spread) and the risk of silently dropping other fields when they are optional; why a reducer does not remove that risk, only concentrates it in one place; discriminated unions vs. loose action types; what a pure update function makes testable without rendering.
 - **TODO:** Step 4a — `Status` / `SavedLocation` in `src/types.ts` and `useWeather` returning the found place. Then 4b (list + add), 4c (remove + per-item refetch, which is the second network entry point and the moment to extract `src/api/weather.ts`).
+
+## 2026-12-14 — Feature 4 in progress: saved list + weather API module
+
+- **Did:** `Status` / `SavedLocation` added to `src/types.ts`; `useWeather` now returns the found place and the weather code; saving goes through the module-level factory `toSavedLocation` (`crypto.randomUUID()`, `Date.now()`), so nothing impure runs in the component body; the list renders the name plus temperature in the entry's own units. Both requests moved to `src/api/weather.ts` (`searchPlace`, `fetchForecast`), leaving the hook with state and the effect only.
+- **Options considered:** what to store in the `tempC` field — the number as fetched in the entry's units, or converted to Celsius on save (and back for display). Criteria: whether the field name stays truthful; where the conversion lives; what the saved list shows.
+- **Decision & justification:** Declined by student — the code stores the value as fetched (`tempC: temperature`, i.e. °F under imperial units); the justification was asked twice and is still owed.
+- **Concepts explained:** `react(purity)` — `Date.now()` / `crypto.randomUUID()` must not be called in the component body, hence the module-level factory; functional updates (`setSaved((prev) => ...)`) vs. reading state from the closure; per-entry units vs. the global selector; an api module as the single place holding URLs, casts and `response.ok` checks.
+
+**2026-12-14 — Note:** the `tempC` question above was answered after the fact: keep the value as fetched (option 1). The student's reason: "we need the base features done to pass the task; this kind of polish can wait if there is time left". Justification owed → resolved. Trade-off recorded: under imperial units the field named `tempC` holds °F.
+
+- **TODO:** extract a `SavedLocations` component (removes the `App` line-count warning), then remove + per-item refetch driven by `useEffect` through the `idle → loading → success/error` statuses.
