@@ -14,7 +14,7 @@ export function App() {
     setQuery(trimmed);
   };
 
-  const { temperature, isLoading, error } = useWeather(query, units);
+  const { temperature, isLoading, error, place } = useWeather(query, units);
 
   return (
     <main>
@@ -28,9 +28,9 @@ export function App() {
       />
       {isLoading && <p>Загружаем погоду...</p>}
       {error && <p role="alert">{error}</p>}
-      {temperature !== null && (
+      {temperature !== null && place && (
         <p>
-          {temperature} {units === 'metric' ? '°C' : '°F'}
+          {place.name}: {temperature} {units === 'metric' ? '°C' : '°F'}
         </p>
       )}
       <p>

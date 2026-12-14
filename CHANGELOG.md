@@ -63,3 +63,11 @@
 - **Decision & justification:** Chose 2 — "it looks simpler to kill the request itself than to cancel its result".
 - **Concepts explained:** the effect cleanup function (runs before the next run and on unmount); why `finally` needs the aborted guard as well, otherwise the old run turns off the loading state of the new one; the race between two in-flight searches; reproducing it with DevTools network throttling.
 - **TODO:** Feature 4 plus the `useState` vs `useReducer` decision for the saved-locations collection.
+
+## 2026-12-14 — `useState` for the saved-locations collection
+
+- **Did:** Chose `useState` for the collection. Feature 4 is sliced into four steps: shared types → the hook exposing the found place → add/remove list → per-item refetch.
+- **Options considered:** `useState` with 5–6 explicit setters vs. `useReducer` with a pure reducer and a typed action union. Criteria: how many near-identical "patch one item by `id`" updates exist (add / remove / loading / success / error / hydrate from `localStorage`); where the spread-and-keep-the-other-fields risk lives and how often it repeats; what can be unit-tested without rendering; how a mistake gets caught (a loose `{ type: string; payload?: ... }` vs. a discriminated union); what is defensible in a live session.
+- **Decision & justification:** Chose `useState` — "it is easier for me to keep 5–6 setters where each place is checked on its own than to hold one reducer with a typed action union in my head".
+- **Concepts explained:** the "update one item by id" pattern (`map` + spread) and the risk of silently dropping other fields when they are optional; why a reducer does not remove that risk, only concentrates it in one place; discriminated unions vs. loose action types; what a pure update function makes testable without rendering.
+- **TODO:** Step 4a — `Status` / `SavedLocation` in `src/types.ts` and `useWeather` returning the found place. Then 4b (list + add), 4c (remove + per-item refetch, which is the second network entry point and the moment to extract `src/api/weather.ts`).
