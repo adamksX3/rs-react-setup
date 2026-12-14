@@ -1,19 +1,25 @@
-import { useState } from 'react';
+import { type FormEvent } from 'react';
 
 export type Units = 'metric' | 'imperial';
 
 interface SearchBarProps {
+  city: string;
+  onCityChange: (city: string) => void;
+  onSearch: () => void;
   units: Units;
   onUnitsChange: (units: Units) => void;
 }
 
-export function SearchBar({ units, onUnitsChange }: SearchBarProps) {
-  const [city, setCity] = useState('');
+export function SearchBar({ city, onCityChange, onSearch, units, onUnitsChange }: SearchBarProps) {
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    onSearch();
+  };
 
   return (
-    <form>
+    <form onSubmit={handleSubmit}>
       <label htmlFor="city-input">Город</label>
-      <input id="city-input" value={city} onChange={(e) => setCity(e.target.value)} />
+      <input id="city-input" value={city} onChange={(e) => onCityChange(e.target.value)} />
       <label htmlFor="units-select">Единицы</label>
       <select
         id="units-select"
