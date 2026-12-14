@@ -1,6 +1,5 @@
 import { type FormEvent } from 'react';
-
-export type Units = 'metric' | 'imperial';
+import type { Units } from '../types';
 
 interface SearchBarProps {
   city: string;
