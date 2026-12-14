@@ -90,3 +90,11 @@
 - **Decision & justification:** Chose 1 (no reason given yet — asked, still owed).
 - **Concepts explained:** why updating state inside an effect that depends on that state can loop, and why the guard (`pending.length === 0 → return`) plus a single batched update prevents it; `Promise.allSettled` to keep one failure from killing the batch; aborting once per batch instead of per item.
 - **TODO:** finish the refetch UI (status text + "Обновить"), then Feature 5 (`useLocalStorage`), Feature 7 (Error Boundary), Feature 8 (tests), deploy.
+
+## 2026-12-14 — Feature 5: `useLocalStorage`
+
+- **Did:** `src/hooks/useLocalStorage.ts` — lazy `useState` initialiser reads the key once, `try/catch` around `JSON.parse` falls back to the initial value, an effect writes on change, `as const` keeps the returned tuple typed. `App` now stores `saved` under `weather:saved` through it instead of `useState`.
+- **Options considered:** where persistence lives — inline in `App` (read on mount + write in an effect) vs. a reusable hook. Feature 5 of `TASK.md` requires the hook, so the choice was fixed by the task; criteria if it had been open: reuse, one place for parse/serialise edge cases, testability.
+- **Decision & justification:** Implemented as the task requires (custom hook, not inline). No separate design decision was needed at this point.
+- **Concepts explained:** lazy state initialiser (`useState(() => ...)`) vs. computing on every render; why `JSON.parse` needs a guard and what happens with corrupted storage; storage is untyped, so the generic parameter is an assertion; the write side belongs in an effect; an entry left in `loading` after a reload is self-healed by the refetch effect.
+- **TODO:** Feature 7 (Error Boundary), then Feature 8 (tests + coverage), then deploy + PR.

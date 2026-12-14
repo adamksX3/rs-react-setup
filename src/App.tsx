@@ -4,6 +4,7 @@ import { SearchBar } from './components/SearchBar';
 import { SavedLocations } from './components/SavedLocations';
 import { useWeather } from './hooks/useWeather';
 import type { SavedLocation, Units } from './types';
+import { useLocalStorage } from './hooks/useLocalStorage';
 
 function toSavedLocation(
   place: { name: string; latitude: number; longitude: number },
@@ -30,7 +31,7 @@ export function App() {
   const [units, setUnits] = useState<Units>('metric');
   const [city, setCity] = useState('');
   const [query, setQuery] = useState('');
-  const [saved, setSaved] = useState<SavedLocation[]>([]);
+  const [saved, setSaved] = useLocalStorage<SavedLocation[]>('weather:saved', []);
 
   const { temperature, isLoading, error, place, code } = useWeather(query, units);
 
@@ -88,7 +89,7 @@ export function App() {
     void load();
 
     return () => controller.abort();
-  }, [saved]);
+  }, [saved, setSaved]);
 
   return (
     <main>
